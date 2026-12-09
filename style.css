@@ -157,6 +157,18 @@ textarea { resize: vertical; min-height: 110px; }
 .site-footer .small { color: #b9b1d6; }
 .mobile-bar { display: none; }
 
+/* Added Dec 9: photo-first strip + promise cards */
+.quick { background: linear-gradient(135deg, var(--magenta-dark), var(--magenta)); color: #fff; padding: 1.6rem 0; }
+.quick-grid { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem; }
+.quick h2 { color: #fff; font-size: clamp(1.25rem, 3vw, 1.6rem); margin: 0 0 0.3rem; }
+.quick p { margin: 0; max-width: 40rem; color: #fff; }
+.quick .btn { background: #fff; color: var(--ink); border-color: #fff; }
+.quick .btn:hover { background: var(--soft); border-color: var(--soft); color: var(--ink); }
+.promise-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1rem; margin-top: 1.2rem; }
+.promise-grid article { background: var(--soft); border: 1px solid var(--line); border-top: 4px solid var(--magenta); border-radius: var(--radius); padding: 1.1rem 1.2rem; }
+.promise-grid h3 { margin: 0 0 0.4rem; }
+.promise-grid p { margin: 0; color: var(--muted); }
+
 @media (max-width: 860px) {
     .hero-grid, .contact-grid { grid-template-columns: 1fr; }
     .hero-art { order: -1; }
