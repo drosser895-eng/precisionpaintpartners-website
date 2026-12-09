@@ -1,64 +1,76 @@
-document.addEventListener('DOMContentLoaded', () => {
-    const quoteForm = document.getElementById('quoteForm');
-    const squareFootageInput = document.getElementById('square-footage');
-    const numRoomsInput = document.getElementById('num-rooms');
-    const paintTypeInput = document.getElementById('paint-type');
-    const estimatedCostDisplay = document.getElementById('estimatedCost');
-
-    // Base costs and multipliers (can be adjusted)
-    const BASE_JOB_COST = 150; // Covers initial setup, basic overhead
-    const COST_PER_SQ_FT_STANDARD = 0.75;
-    const COST_PER_ROOM_STANDARD = 50;
-    const PAINT_TYPE_MULTIPLIER = {
-        'standard': 1.0,
-        'premium': 1.2,
-        'specialty': 1.5
-    };
-    const WORKER_HOURLY_RATE_AVG = 17.5; // Average of $15-$20
-    const WORKER_HOURS_PER_100_SQ_FT = 0.5; // Rough estimate of worker hours needed per 100 sq ft
-
-    function calculateRoughEstimate() {
-        const squareFootage = parseFloat(squareFootageInput.value) || 0;
-        const numRooms = parseFloat(numRoomsInput.value) || 0;
-        const paintType = paintTypeInput.value;
-
-        let materialAndBaseCost = BASE_JOB_COST;
-
-        // Cost based on square footage
-        materialAndBaseCost += squareFootage * COST_PER_SQ_FT_STANDARD;
-
-        // Cost based on number of rooms
-        materialAndBaseCost += numRooms * COST_PER_ROOM_STANDARD;
-
-        // Adjust for paint type
-        materialAndBaseCost *= PAINT_TYPE_MULTIPLIER[paintType];
-
-        // Factor in worker costs (very rough, assuming 1-2 workers)
-        // This is a simplified model. A real estimate would be more complex.
-        const estimatedWorkerHours = (squareFootage / 100) * WORKER_HOURS_PER_100_SQ_FT;
-        const workerCost = estimatedWorkerHours * WORKER_HOURLY_RATE_AVG * 1.5; // Assuming 1.5 workers on average
-
-        let totalEstimate = materialAndBaseCost + workerCost;
-
-        // Ensure it stays within the desired range ($250 - $600) if possible, or adjust logic
-        // For now, just display the calculated value.
-        // If the user wants to enforce the range, we'd need to cap it.
-
-        estimatedCostDisplay.textContent = `$${totalEstimate.toFixed(2)}`;
-    }
-
-    // Recalculate on input change
-    squareFootageInput.addEventListener('input', calculateRoughEstimate);
-    numRoomsInput.addEventListener('input', calculateRoughEstimate);
-    paintTypeInput.addEventListener('change', calculateRoughEstimate);
-
-    // Initial calculation
-    calculateRoughEstimate();
-
-    // Handle form submission (Formspree will take over)
-    quoteForm.addEventListener('submit', (event) => {
-        // Formspree handles the actual submission.
-        // We just ensure the estimate is calculated before submission.
-        calculateRoughEstimate();
+// Precision Paint Partners: site helpers (menu, year-built note, estimate request form).
+// There is deliberately NO price calculator. Paint is quoted in writing after we see the rooms.
+document.addEventListener('DOMContentLoaded', function () {
+  // Mobile menu
+  var btn = document.querySelector('.menu-btn');
+  var nav = document.getElementById('nav');
+  if (btn && nav) {
+    btn.addEventListener('click', function () {
+      var open = nav.classList.toggle('open');
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
     });
+    nav.addEventListener('click', function (e) {
+      if (e.target.tagName === 'A') {
+        nav.classList.remove('open');
+        btn.setAttribute('aria-expanded', 'false');
+      }
+    });
+  }
+
+  // Soft note for homes built before 1978 (we still let them send it; we verify the year ourselves)
+  var year = document.getElementById('year-built');
+  var note = document.getElementById('yearNote');
+  if (year && note) {
+    var check = function () {
+      var y = parseInt(year.value, 10);
+      note.hidden = !(y > 1800 && y < 1978);
+    };
+    year.addEventListener('input', check);
+    year.addEventListener('change', check);
+  }
+
+  // Estimate request form: send in the page, with a safe fallback to a normal form post
+  var form = document.getElementById('quoteForm');
+  var status = document.getElementById('formStatus');
+  var submit = document.getElementById('submitBtn');
+  if (!form) return;
+
+  function say(kind, text) {
+    status.className = 'status ' + kind;
+    status.textContent = text;
+  }
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (!form.checkValidity()) {
+      form.reportValidity();
+      return;
+    }
+    var phone = (form.phone && form.phone.value || '').trim();
+    var email = (form.email && form.email.value || '').trim();
+    if (!phone && !email) { say('err', 'Please give us a phone number or an email so we can reply.'); return; }
+
+    submit.disabled = true;
+    submit.textContent = 'Sending...';
+    say('', '');
+
+    fetch(form.action, {
+      method: 'POST',
+      body: new FormData(form),
+      headers: { 'Accept': 'application/json' }
+    }).then(function (res) {
+      if (res.ok) {
+        form.reset();
+        if (note) note.hidden = true;
+        say('ok', 'Thank you, we got it. We reply to every request, usually the same day. For the fastest answer, call or text 979-703-0189.');
+        submit.textContent = 'Sent';
+      } else {
+        throw new Error('bad response');
+      }
+    }).catch(function () {
+      // Fall back to the plain form post so the request still reaches us
+      
+      HTMLFormElement.prototype.submit.call(form);
+    });
+  });
 });
